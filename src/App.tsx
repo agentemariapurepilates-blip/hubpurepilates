@@ -81,6 +81,7 @@ const ConfiguracaoDeRede = lazy(() => import("./features/colaborador/purepedia/C
 const AgendamentoWellhubAluno = lazy(() => import("./features/colaborador/purepedia/AgendamentoWellhubAluno"));
 const TestePagamento = lazy(() => import("./features/colaborador/purepedia/TestePagamento"));
 const ManualEletromidia = lazy(() => import("./features/colaborador/purepedia/ManualEletromidia"));
+const ArtigoTexto = lazy(() => import("./features/colaborador/purepedia/ArtigoTexto"));
 
 const AgenteDesign = lazy(() => import("./features/colaborador/agentes/agente-design/AgenteDesign"));
 const GerarFoto = lazy(() => import("./features/colaborador/agentes/agente-design/GerarFoto"));
@@ -239,6 +240,7 @@ function App() {
             <Route path="/purepedia/agendamento-wellhub-aluno" element={<ProtectedRoute requireColaborador><AgendamentoWellhubAluno /></ProtectedRoute>} />
             <Route path="/purepedia/teste-pagamento" element={<ProtectedRoute requireColaborador><TestePagamento /></ProtectedRoute>} />
             <Route path="/purepedia/manual-eletromidia" element={<ProtectedRoute requireColaborador><ManualEletromidia /></ProtectedRoute>} />
+            <Route path="/purepedia/:slug" element={<ProtectedRoute requireColaborador><ArtigoTexto /></ProtectedRoute>} />
             <Route path="/minha-area/midia-adicional" element={<ProtectedRoute requireAdmin><MidiaAdicional /></ProtectedRoute>} />
             <Route path="/minha-area/midia-adicional/sync-logs" element={<ProtectedRoute requireAdmin><MidiaAdicionalSyncLogs /></ProtectedRoute>} />
             <Route path="/minha-area/midia-adicional/:slug" element={<ProtectedRoute requireAdmin><MidiaAdicionalUnidade /></ProtectedRoute>} />

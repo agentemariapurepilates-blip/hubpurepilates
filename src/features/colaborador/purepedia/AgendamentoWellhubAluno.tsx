@@ -5,7 +5,8 @@ import { CalendarDays, Clock, Info, RefreshCw } from 'lucide-react';
  * PurePedia — Wellhub (Gympass): guia rápido para o aluno · Agendamento de aulas.
  *
  * TRANSCRIÇÃO FIEL do material original, que no Drive é uma ARTE (imagem):
- * "agendamento wellhub.jpeg" (Purepedia - Artigos/Manuais). Só o texto foi
+ * "pure-pilates-wellhub-aluno.png" (Purepedia - Artigos/Manuais,
+ * versão de 19/11/2026). Só o texto foi
  * aproveitado; o layout é o padrão dos artigos da PurePedia.
  *
  * Texto, títulos e ordem são os da peça. Não resumir, não reordenar, não
@@ -51,10 +52,19 @@ const AgendamentoWellhubAluno = () => (
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Cartao>
-          <FeatRow icon={CalendarDays} titulo="Agendamento — até 3 horas antes" />
+          <FeatRow icon={CalendarDays} titulo="Quando posso agendar?" />
           <div className="my-4 h-px" style={{ background: 'rgba(31,35,40,.12)' }} />
-          <FeatRow icon={Clock} titulo="Prazo">
-            Você pode agendar sua aula com <strong>até 3 horas</strong> de antecedência do início.
+          <FeatRow icon={Clock} titulo="Regra padrão">
+            Agende com <strong>3 horas</strong> de antecedência do início da aula.
+          </FeatRow>
+          <div className="my-4 h-px" style={{ background: 'rgba(31,35,40,.12)' }} />
+          <FeatRow icon={Info} titulo="Aula com alunos">
+            Se a aula já tem aluno presente, você pode agendar até <strong>10 minutos</strong> antes do
+            início.
+          </FeatRow>
+          <div className="my-4 h-px" style={{ background: 'rgba(31,35,40,.12)' }} />
+          <FeatRow icon={CalendarDays} titulo="1ª aula do dia">
+            Agende até as <strong>21h do dia anterior</strong>.
           </FeatRow>
         </Cartao>
 
@@ -80,6 +90,7 @@ const AgendamentoWellhubAluno = () => (
         <Lista
           itens={[
             'O check-in só será consumido após o início da aula.',
+            'Agendamentos de última hora dependem de vaga e de a unidade ter a função ativa.',
             'Chegue com antecedência e faça o check-in no app da unidade (se disponível).',
             <>
               <strong>As políticas de cancelamento são definidas pelo Wellhub</strong> e podem ser

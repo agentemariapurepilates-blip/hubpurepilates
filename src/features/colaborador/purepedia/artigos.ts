@@ -1,4 +1,6 @@
 import { CalendarCheck, CreditCard, FileSignature, Tv, Headset, MapPin, Wifi, MessageSquareText, MessagesSquare, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { DoorOpen } from 'lucide-react';
+import { ARTIGOS_EM_TEXTO } from './artigosEmTexto';
 
 /**
  * Registro dos artigos da PurePedia — fonte única de verdade.
@@ -307,8 +309,9 @@ export const ARTIGOS_PUREPEDIA: ArtigoPurePedia[] = [
       acesse o app Wellhub com sua conta, selecione a unidade Pure Pilates onde deseja realizar a aula,
       escolha o dia, o horário e a aula disponível, confirme o agendamento da aula, pronto, sua aula
       está agendada com sucesso. O agendamento será confirmado após o aluno receber a confirmação no
-      app Wellhub. Regras de agendamento e cancelamento: agendamento até 3 horas antes, você pode
-      agendar sua aula com até 3 horas de antecedência do início. Cancelamento e check-in: cancele sua
+      app Wellhub. Regras de agendamento e cancelamento: regra padrão de 3 horas de antecedência;
+      se a aula já tem aluno presente, até 10 minutos antes do início; 1ª aula do dia até as 21h do dia
+      anterior. Agendamentos de última hora dependem de vaga e de a unidade ter a função ativa. Cancelamento e check-in: cancele sua
       aula com até 6 horas de antecedência do início e o check-in será devolvido automaticamente.
       Cancelamentos com menos de 6 horas ou no-show não devolvem o check-in. Informações importantes: o
       check-in só será consumido após o início da aula, chegue com antecedência e faça o check-in no
@@ -382,4 +385,22 @@ export const ARTIGOS_PUREPEDIA: ArtigoPurePedia[] = [
       incorretos por perda de conexão. Teste de velocidade em speedtest. Persistindo, abrir chamado com
       o time técnico.`,
   },
+  {
+    title: 'Comece: Pure Pass e Aula Experimental',
+    description: 'Como o cliente chega, o que o sistema faz e o que a unidade faz.',
+    // O manual já existe como página do Hub (Tutoriais); aqui é o atalho, sem duplicar.
+    href: '/comece-pure-pass',
+    icon: DoorOpen,
+    keywords: ['comece', 'pure pass', 'purepass', 'aula experimental', 'experimental paga', 'pix', 'multa', 'fidelidade', 'repasse', 'meu dia'],
+    conteudo: 'Manual do franqueado Comece: planos Light, Soft e Power, compra, cancelamento e multa, primeiro mês, unidade favorita, aula experimental gratuita e paga, crédito, devolução do PIX.',
+  },
+  // Artigos escritos em texto (pasta textos/).
+  ...ARTIGOS_EM_TEXTO.map((a) => ({
+    title: a.title,
+    description: a.description,
+    href: `/purepedia/${a.slug}`,
+    icon: a.icon,
+    keywords: a.keywords,
+    conteudo: a.texto,
+  })),
 ];
