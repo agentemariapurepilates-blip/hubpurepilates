@@ -27,6 +27,7 @@ import {
   ShoppingBag,
   Handshake,
   DoorOpen,
+  QrCode,
   BookOpen,
   BookOpenText,
   ScrollText,
@@ -261,6 +262,7 @@ const Sidebar = () => {
     { name: 'Google Meu Negócio', href: '/guia-google-meu-negocio.html', icon: MapPin, externo: true },
     { name: 'Convênio Empresarial', href: 'https://claude.ai/artifact/TGDB412fanLuD9WiT59tFZ', icon: Handshake, externo: true },
     { name: 'Comece: Pure Pass e Aula Experimental', href: '/comece-pure-pass', icon: DoorOpen },
+    { name: 'Aula experimental e certificado PIX', href: '/certificado-pix', icon: QrCode },
   ];
 
   // Colaboradores section - only for colaboradores and admins

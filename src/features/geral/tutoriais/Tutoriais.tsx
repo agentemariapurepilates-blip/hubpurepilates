@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
-import { ScrollText, Package, BookOpen, GraduationCap, MapPin, Handshake, DoorOpen, ArrowRight } from 'lucide-react';
+import { ScrollText, Package, BookOpen, GraduationCap, MapPin, Handshake, DoorOpen, QrCode, ArrowRight } from 'lucide-react';
 
 // Os mesmos destinos do dropdown "Tutoriais" no menu lateral.
 const TUTORIAIS = [
@@ -52,6 +52,13 @@ const TUTORIAIS = [
       'Como o cliente chega, o que o sistema faz sozinho e o que a sua unidade faz em cada etapa: Pure Pass, aula experimental e aula com cobrança R$39,90.',
     href: '/comece-pure-pass',
     icon: DoorOpen,
+  },
+  {
+    title: 'Aula experimental e certificado PIX',
+    description:
+      'Manual das consultoras: o que a unidade precisa para a aula experimental aparecer no Comece e como manter o certificado PIX em dia.',
+    href: '/certificado-pix',
+    icon: QrCode,
   },
 ];
 
