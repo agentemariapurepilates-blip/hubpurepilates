@@ -66,6 +66,8 @@ const IndicadoresAdministracao = lazy(() => import("./features/colaborador/indic
 // Mídia paga — o Cérebro das campanhas e o relatório com a análise da IA.
 // Leads RH — candidatos vindos dos formularios de recrutamento do Meta.
 const LeadsRH = lazy(() => import("./features/colaborador/leads-rh/LeadsRH"));
+const ClienteOculto = lazy(() => import("./features/colaborador/cliente-oculto/ClienteOculto"));
+const FormularioClienteOculto = lazy(() => import("./features/colaborador/cliente-oculto/FormularioClienteOculto"));
 const PureStoreColaborador = lazy(() => import("./features/colaborador/pure-store/PureStoreColaborador"));
 const PedidosPureStore = lazy(() => import("./features/colaborador/pure-store/PedidosPureStore"));
 const ProdutosPureStore = lazy(() => import("./features/colaborador/pure-store/ProdutosPureStore"));
@@ -229,6 +231,8 @@ function App() {
             <Route path="/marketing/projetos" element={<ProtectedRoute requireColaborador><RotaMarketing><ProjetosMarketing /></RotaMarketing></ProtectedRoute>} />
             <Route path="/marketing/projetos/:id" element={<ProtectedRoute requireColaborador><RotaMarketing><ItemMarketing /></RotaMarketing></ProtectedRoute>} />
             <Route path="/leads-rh" element={<ProtectedRoute requireColaborador><LeadsRH /></ProtectedRoute>} />
+            <Route path="/cliente-oculto" element={<ProtectedRoute requireColaborador><ClienteOculto /></ProtectedRoute>} />
+            <Route path="/cliente-oculto/novo" element={<ProtectedRoute requireColaborador><FormularioClienteOculto /></ProtectedRoute>} />
             {/* PurePedia: exclusiva de colaborador — o gate e na rota, nao so no menu. */}
             <Route path="/purepedia" element={<ProtectedRoute requireColaborador><PurePedia /></ProtectedRoute>} />
             <Route path="/colaborador/assets-marca" element={<Navigate to="/pure-design?tab=assets" replace />} />

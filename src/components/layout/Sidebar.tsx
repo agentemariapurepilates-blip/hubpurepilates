@@ -54,6 +54,7 @@ import {
   PartyPopper,
   Gauge,
   UserSearch,
+  ScanEye,
   MapPin,
 } from 'lucide-react';
 import SimboloSegredosPilar from '@/features/geral/segredos-pilar/SimboloSegredosPilar';
@@ -149,7 +150,7 @@ export const sectionFromPath = (path: string): SectionKey | null => {
   // '/marketing' exato ou '/marketing/...': a página '/marketing-local' fica na
   // seção Colaboradores, não na do time de marketing.
   if (path === '/marketing' || path.startsWith('/marketing/')) return 'marketing';
-  if (['/feed', '/pedidos-demanda', '/academy', '/colaborador/midias-sociais', '/colaborador/pure-store', '/leads-rh', '/purepedia', '/marketing-local'].some((p) => path.startsWith(p))) return 'colaboradores';
+  if (['/feed', '/pedidos-demanda', '/academy', '/colaborador/midias-sociais', '/colaborador/pure-store', '/leads-rh', '/cliente-oculto', '/purepedia', '/marketing-local'].some((p) => path.startsWith(p))) return 'colaboradores';
   // Antes de '/minha-area': o Hub tem /minha-area/dashboard (Mídia Adicional),
   // que NÃO pertence a esta seção. Por isso o teste é '/dashboard/' com barra.
   if (path.startsWith('/dashboard/')) return 'dashboard';
@@ -271,6 +272,7 @@ const Sidebar = () => {
     { name: 'Solicitação de demandas', href: '/pedidos-demanda', icon: ClipboardList },
     { name: 'Visão Geral das Unidades', href: '/midia-adicional/unidades', icon: Building2 },
     { name: 'Leads RH', href: '/leads-rh', icon: UserSearch },
+    { name: 'Cliente Oculto', href: '/cliente-oculto', icon: ScanEye },
     // Saiu da lista geral em 19/11/2026: só o time vê.
     { name: 'Marketing local · TV Globo', href: '/marketing-local', icon: Tv },
   ];
