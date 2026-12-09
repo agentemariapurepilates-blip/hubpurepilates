@@ -8,6 +8,7 @@ import MainLayout from '@/components/layout/MainLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { resolveRange, type Preset } from './lib/date-range';
 import { aggregate } from './lib/aggregate';
+import { juntarPorDia, tiposParaMostrar, totaisPorTipo, type MetricaDoConjunto, type TipoResultado } from './lib/resultados';
 import { KpiCard, fmtBrl, fmtInt } from './components/KpiCard';
 import { ChartDaily } from './components/ChartDaily';
 import { PeriodSelector } from './components/PeriodSelector';
@@ -17,7 +18,10 @@ import { normalizeLink } from '@/lib/dpp-link';
 
 const VALID_PRESETS: Preset[] = ['ontem', '7d', '30d', '90d', '180d'];
 
-type LinkRow = { ad_set_id: string };
+type TipoRow = { tipo_resultado: string | null };
+
+// dpp_ad_sets vem junto para saber o tipo de cada conjunto (aulas ou conversas).
+type LinkRow = { ad_set_id: string; dpp_ad_sets?: TipoRow | TipoRow[] | null };
 
 type UnitWithLink = UnitOption & {
   // PostgREST retorna objeto OU array — normalizar antes de usar.
@@ -32,7 +36,7 @@ export default function DashboardMidiaAdicional() {
     queryFn: async (): Promise<UnitWithLink[]> => {
       const { data, error } = await supabase
         .from('dpp_units' as never)
-        .select('id, external_id, nome, bairro, cidade, dpp_unit_ad_set_link (ad_set_id)')
+        .select('id, external_id, nome, bairro, cidade, dpp_unit_ad_set_link (ad_set_id, dpp_ad_sets (tipo_resultado))')
         .order('nome');
       if (error) throw error;
       return (data ?? []) as unknown as UnitWithLink[];
@@ -63,47 +67,41 @@ export default function DashboardMidiaAdicional() {
     return resolveRange({ preset });
   }, [sp]);
 
-  const adSetIds = normalizeLink(selectedUnit?.dpp_unit_ad_set_link).map((l) => l.ad_set_id);
+  const links = normalizeLink(selectedUnit?.dpp_unit_ad_set_link);
+  const adSetIds = links.map((l) => l.ad_set_id);
+  const tipos: Record<string, string | null> = Object.fromEntries(
+    links.map((l) => [l.ad_set_id, normalizeLink(l.dpp_ad_sets)[0]?.tipo_resultado ?? null]),
+  );
+  const tiposDosVinculos: TipoResultado[] = links.map((l) => (tipos[l.ad_set_id] === 'conversa' ? 'conversa' : 'cadastro'));
 
   const { data: metrics } = useQuery({
     queryKey: ['dpp_dashboard_metrics', selectedUnit?.id, range.from, range.to],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('dpp_ad_set_daily_metrics' as never)
-        .select('date, impressions, clicks, spend, results, reach, synced_at')
+        .select('ad_set_id, date, impressions, clicks, spend, results, reach, synced_at')
         .in('ad_set_id', adSetIds.length > 0 ? adSetIds : ['00000000-0000-0000-0000-000000000000'])
         .gte('date', range.from)
         .lte('date', range.to)
         .order('date');
       if (error) throw error;
-      return (data ?? []) as unknown as Array<{
-        date: string; impressions: number; clicks: number; spend: number;
-        results: number; reach: number; synced_at: string;
-      }>;
+      return (data ?? []) as unknown as MetricaDoConjunto[];
     },
     enabled: !!selectedUnit && adSetIds.length > 0,
   });
 
-  // A unidade pode ter vários ad sets (ex.: o pedido rodou num conjunto próprio e depois numa DCO):
-  // junta tudo num dia só antes de somar e desenhar o gráfico. O alcance do dia vira a soma dos conjuntos.
-  const rows = Object.values(
-    (metrics ?? []).reduce<Record<string, {
-      date: string; impressions: number; clicks: number; spend: number;
-      results: number; reach: number; synced_at: string;
-    }>>((acc, r) => {
-      const d = acc[r.date] ?? (acc[r.date] = {
-        date: r.date, impressions: 0, clicks: 0, spend: 0, results: 0, reach: 0, synced_at: r.synced_at,
-      });
-      d.impressions += Number(r.impressions);
-      d.clicks += Number(r.clicks);
-      d.spend += Number(r.spend);
-      d.results += r.results;
-      d.reach += Number(r.reach);
-      if (r.synced_at > d.synced_at) d.synced_at = r.synced_at;
-      return acc;
-    }, {}),
-  ).sort((a, b) => a.date.localeCompare(b.date));
-  const agg = aggregate(rows.map(({ synced_at: _s, ...m }) => m));
+  // Junta os conjuntos da unidade por dia, com aulas (formulário) e conversas (WhatsApp) separadas:
+  // uma conversa não é uma aula agendada, então as duas nunca se somam (lib/resultados.ts).
+  const rows = juntarPorDia(metrics ?? [], tipos);
+  const agg = aggregate(rows.map((r) => ({
+    date: r.date, impressions: r.impressions, clicks: r.clicks, spend: r.spend,
+    results: r.aulas + r.conversas, reach: r.reach,
+  })));
+  const totais = totaisPorTipo(rows);
+  const tiposVisiveis = tiposParaMostrar(rows, tiposDosVinculos);
+  const mostraAulas = tiposVisiveis.includes('cadastro');
+  const mostraConversas = tiposVisiveis.includes('conversa');
+  const misto = mostraAulas && mostraConversas;
   const lastSync = rows.length ? rows.map((r) => r.synced_at).sort().at(-1) : undefined;
   const isYesterdayMode = range.mode === 'absolute_day' && range.from === range.to;
 
@@ -175,12 +173,25 @@ export default function DashboardMidiaAdicional() {
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                  <KpiCard label="Aulas experimentais" value={fmtInt(agg.results)} hint="agendadas no período"
-                    info="Quantas pessoas preencheram o formulário de aula experimental vindas dos anúncios. Conta o evento de cadastro completo registrado pelo Pixel."
-                    accent />
-                  <KpiCard label="Custo por aula" value={fmtBrl(agg.cost_per_result)} hint="média do período"
-                    info="Quanto você investe em média para gerar uma aula experimental agendada. Quanto menor, mais eficiente o anúncio." />
+                <div className={`grid grid-cols-2 ${misto ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-4 mb-4`}>
+                  {mostraAulas && (
+                    <>
+                      <KpiCard label="Aulas experimentais" value={fmtInt(totais.aulas)} hint="agendadas no período"
+                        info="Quantas pessoas preencheram o formulário de aula experimental vindas dos anúncios. Conta o evento de cadastro completo registrado pelo Pixel."
+                        accent />
+                      <KpiCard label="Custo por aula" value={fmtBrl(totais.custoPorAula)} hint="média do período"
+                        info={`Quanto você investe em média para gerar uma aula experimental agendada. Quanto menor, mais eficiente o anúncio.${misto ? ' Conta só o gasto dos anúncios de formulário.' : ''}`} />
+                    </>
+                  )}
+                  {mostraConversas && (
+                    <>
+                      <KpiCard label="Conversas iniciadas" value={fmtInt(totais.conversas)} hint="no WhatsApp no período"
+                        info={'Quantas pessoas começaram uma conversa com a unidade no WhatsApp vindas dos anúncios. É a métrica "Conversas por mensagem iniciadas" do Gerenciador de Anúncios da Meta.'}
+                        accent />
+                      <KpiCard label="Custo por conversa" value={fmtBrl(totais.custoPorConversa)} hint="média do período"
+                        info={`Quanto você investe em média para cada conversa iniciada no WhatsApp. Quanto menor, mais eficiente o anúncio.${misto ? ' Conta só o gasto dos anúncios de WhatsApp.' : ''}`} />
+                    </>
+                  )}
                   <KpiCard label="Gasto" value={fmtBrl(agg.spend)} hint="total no período"
                     info="Quanto a sua unidade gastou em anúncios no Meta (Facebook + Instagram) somando todos os dias do período selecionado." />
                   <KpiCard label="Alcance" value={fmtInt(agg.reach)} hint="máximo diário"
@@ -199,7 +210,11 @@ export default function DashboardMidiaAdicional() {
                 {!isYesterdayMode && (
                   <div className="bg-white border border-gray-200 rounded-xl p-6">
                     <h3 className="font-bold text-pure-black mb-4">Desempenho diário</h3>
-                    <ChartDaily rows={rows.map((r) => ({ date: r.date, spend: r.spend, results: r.results }))} />
+                    <ChartDaily
+                      rows={rows.map((r) => ({ date: r.date, spend: r.spend, aulas: r.aulas, conversas: r.conversas }))}
+                      mostraAulas={mostraAulas}
+                      mostraConversas={mostraConversas}
+                    />
                   </div>
                 )}
               </>

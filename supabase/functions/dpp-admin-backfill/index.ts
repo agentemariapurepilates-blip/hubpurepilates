@@ -3,7 +3,7 @@
 // caller é admin (user_roles.role='admin') e usa service_role pra escrever.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { getInsights, computeDerived } from '../_shared/dpp-meta.ts';
+import { getInsights, getTipoResultado, computeDerived } from '../_shared/dpp-meta.ts';
 import { startSyncLog, finishSyncLog } from '../_shared/dpp-logger.ts';
 import { getCorsHeaders } from '../_shared/cors.ts';
 
@@ -59,10 +59,20 @@ Deno.serve(async (req) => {
   try {
     const { data: adSet } = await sb
       .from('dpp_ad_sets')
-      .select('id, meta_ad_set_id')
+      .select('id, meta_ad_set_id, tipo_resultado')
       .eq('id', adSetId)
       .maybeSingle();
     if (!adSet) throw new Error(`Ad set ${adSetId} não encontrado`);
+
+    // Conversa iniciada no CTWA, cadastro no resto (ver _shared/dpp-resultado.ts).
+    const tipo = await getTipoResultado(adSet.meta_ad_set_id, token, adSet.tipo_resultado);
+    if (tipo !== adSet.tipo_resultado) {
+      const { error: tipoErr } = await sb
+        .from('dpp_ad_sets')
+        .update({ tipo_resultado: tipo })
+        .eq('id', adSet.id);
+      if (tipoErr) throw tipoErr;
+    }
 
     const today = new Date();
     const todayYmd = ymd(today);
@@ -72,7 +82,7 @@ Deno.serve(async (req) => {
     for (let offset = days - 1; offset >= 0; offset -= windowSize) {
       const to = ymd(new Date(today.getTime() - Math.max(0, offset - windowSize + 1) * 86400000));
       const from = ymd(new Date(today.getTime() - offset * 86400000));
-      const insights = await getInsights(adSet.meta_ad_set_id, from, to, token);
+      const insights = await getInsights(adSet.meta_ad_set_id, from, to, token, tipo);
       const rows = insights.map((d) => ({
         ad_set_id: adSet.id,
         date: d.date,

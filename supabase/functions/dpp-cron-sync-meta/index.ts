@@ -2,10 +2,12 @@
 // dos últimos 7 dias (janela rolling) e atualiza dpp_ad_set_daily_metrics.
 // Pula os ad sets com origem 'calculado' (não existem na Meta; as métricas
 // foram calculadas a partir de outro conjunto, ex.: a parte de uma unidade numa DCO).
+// O resultado depende do destino do conjunto (lido na Meta a cada rodada e
+// guardado em dpp_ad_sets.tipo_resultado): conversa iniciada no CTWA, cadastro no resto.
 // Autentica via Bearer ${CRON_SECRET}.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { getInsights, computeDerived } from '../_shared/dpp-meta.ts';
+import { getInsights, getTipoResultado, computeDerived } from '../_shared/dpp-meta.ts';
 import { startSyncLog, finishSyncLog } from '../_shared/dpp-logger.ts';
 
 function ymd(d: Date): string {
@@ -44,7 +46,7 @@ Deno.serve(async (req) => {
   try {
     const { data: links, error: linkErr } = await sb
       .from('dpp_unit_ad_set_link')
-      .select('ad_set_id, dpp_ad_sets!inner(meta_ad_set_id, id, origem)')
+      .select('ad_set_id, dpp_ad_sets!inner(meta_ad_set_id, id, origem, tipo_resultado)')
       .eq('dpp_ad_sets.origem', 'meta');
     if (linkErr) throw linkErr;
 
@@ -53,10 +55,18 @@ Deno.serve(async (req) => {
 
     for (const link of links ?? []) {
       const adSet = (link as unknown as {
-        dpp_ad_sets: { meta_ad_set_id: string; id: string };
+        dpp_ad_sets: { meta_ad_set_id: string; id: string; tipo_resultado: string };
       }).dpp_ad_sets;
       try {
-        const insights = await getInsights(adSet.meta_ad_set_id, from, todayYmd, token);
+        const tipo = await getTipoResultado(adSet.meta_ad_set_id, token, adSet.tipo_resultado);
+        if (tipo !== adSet.tipo_resultado) {
+          const { error: tipoErr } = await sb
+            .from('dpp_ad_sets')
+            .update({ tipo_resultado: tipo })
+            .eq('id', adSet.id);
+          if (tipoErr) throw tipoErr;
+        }
+        const insights = await getInsights(adSet.meta_ad_set_id, from, todayYmd, token, tipo);
         const rows = insights.map((d) => ({
           ad_set_id: adSet.id,
           date: d.date,

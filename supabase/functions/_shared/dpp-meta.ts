@@ -1,6 +1,8 @@
 // Helpers da Meta Graph API usados pelos crons e backfill do dashboard de ads.
 // Portado de src/lib/meta/* do repo agentemariapurepilates-blip/dashboard-ads-unidades.
 
+import { sumResults, tipoResultadoDoConjunto, type MetaAction, type TipoResultado } from './dpp-resultado.ts';
+
 const GRAPH_API_VERSION = Deno.env.get('META_GRAPH_VERSION') ?? 'v20.0';
 const GRAPH_API_BASE = `https://graph.facebook.com/${GRAPH_API_VERSION}`;
 
@@ -62,19 +64,30 @@ export function listAdSets(adAccountId: string, token: string) {
   );
 }
 
-export type MetaAction = { action_type: string; value: string };
+export { sumResults, tipoResultadoDoConjunto };
+export type { MetaAction, TipoResultado };
 
-// O Meta retorna o mesmo evento sob dois nomes ao mesmo tempo quando vem do
-// Pixel web. Somar inflaciona em dobro. O Ads Manager mostra o namespaced.
-export function sumResults(actions: MetaAction[] | undefined): number {
-  if (!actions) return 0;
-  const pixel = actions.find(
-    (a) => a.action_type === 'offsite_conversion.fb_pixel_complete_registration',
-  );
-  if (pixel) return Number(pixel.value || 0);
-  const generic = actions.find((a) => a.action_type === 'complete_registration');
-  if (generic) return Number(generic.value || 0);
-  return 0;
+// Lê na Meta o destino do conjunto para saber o que conta como resultado
+// (conversa iniciada no CTWA, cadastro no resto). Ver dpp-resultado.ts.
+// Se a leitura falhar, fica com o tipo já guardado no banco: o sync não pode
+// perder o dia do conjunto só por isso.
+export async function getTipoResultado(
+  adSetId: string,
+  token: string,
+  guardado?: string | null,
+): Promise<TipoResultado> {
+  try {
+    const adSet = await metaFetch<{ destination_type?: string }>(
+      `/${adSetId}`,
+      { fields: 'destination_type' },
+      token,
+    );
+    return tipoResultadoDoConjunto(adSet);
+  } catch (e) {
+    const tipo: TipoResultado = guardado === 'conversa' ? 'conversa' : 'cadastro';
+    console.warn(`[dpp] destino do conjunto ${adSetId} não lido; fica "${tipo}":`, e);
+    return tipo;
+  }
 }
 
 export type DailyInsight = {
@@ -91,6 +104,7 @@ export async function getInsights(
   fromYmd: string,
   toYmd: string,
   token: string,
+  tipo: TipoResultado = 'cadastro',
 ): Promise<DailyInsight[]> {
   const json = await metaFetch<{ data: Array<{
     date_start: string;
@@ -115,7 +129,7 @@ export async function getInsights(
     clicks: Number(row.clicks ?? 0),
     spend: Number(row.spend ?? 0),
     reach: Number(row.reach ?? 0),
-    results: sumResults(row.actions),
+    results: sumResults(row.actions, tipo),
   }));
 }
 
