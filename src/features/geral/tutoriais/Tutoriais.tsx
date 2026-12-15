@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import MainLayout from '@/components/layout/MainLayout';
-import { ScrollText, Package, BookOpen, GraduationCap, MapPin, Handshake, DoorOpen, QrCode, ArrowRight } from 'lucide-react';
+import { ScrollText, Package, BookOpen, GraduationCap, MapPin, Handshake, DoorOpen, QrCode, ArrowRight, Tv } from 'lucide-react';
 
 // Os mesmos destinos do dropdown "Tutoriais" no menu lateral.
 const TUTORIAIS = [
@@ -59,6 +59,12 @@ const TUTORIAIS = [
       'Manual das consultoras: o que a unidade precisa para a aula experimental aparecer no Comece e como manter o certificado PIX em dia.',
     href: '/certificado-pix',
     icon: QrCode,
+  },
+  {
+    title: 'Marketing local',
+    description: 'Pacotes Globo para a sua unidade: TV Globo, Globoplay, g1 e telas no bairro, com estimativas por praça.',
+    href: '/guia-marketing-local',
+    icon: Tv,
   },
 ];
 

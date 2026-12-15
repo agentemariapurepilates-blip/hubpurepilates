@@ -33,6 +33,10 @@ const Tutoriais = lazy(() => import("./features/geral/tutoriais/Tutoriais"));
 const OnboardingInstrutor = lazy(() => import("./features/geral/tutoriais/OnboardingInstrutor"));
 const ManualComece = lazy(() => import("./features/geral/tutoriais/ManualComece"));
 const ManualCertificadoPix = lazy(() => import("./features/geral/tutoriais/ManualCertificadoPix"));
+const GuiaMarketingLocal = lazy(() => import("./features/geral/tutoriais/GuiaMarketingLocal"));
+const ApresentacaoMarketingLocal = lazy(() =>
+  import("./features/geral/tutoriais/GuiaMarketingLocal").then((m) => ({ default: m.ApresentacaoRota })),
+);
 const AutorizarMidiaAdicional = lazy(() => import("./features/geral/midia-adicional/AutorizarMidiaAdicional"));
 const MinhasSolicitacoes = lazy(() => import("./features/geral/midia-adicional/MinhasSolicitacoes"));
 const SolicitarVerbaProfessores = lazy(() => import("./features/geral/verba-professores/SolicitarVerbaProfessores"));
@@ -178,6 +182,8 @@ function App() {
             <Route path="/onboarding-instrutor" element={<ProtectedRoute><OnboardingInstrutor /></ProtectedRoute>} />
             <Route path="/comece-pure-pass" element={<ProtectedRoute><ManualComece /></ProtectedRoute>} />
             <Route path="/certificado-pix" element={<ProtectedRoute><ManualCertificadoPix /></ProtectedRoute>} />
+            <Route path="/guia-marketing-local" element={<ProtectedRoute><GuiaMarketingLocal /></ProtectedRoute>} />
+            <Route path="/guia-marketing-local/:slug" element={<ProtectedRoute><ApresentacaoMarketingLocal /></ProtectedRoute>} />
             <Route path="/pure-design" element={<ProtectedRoute><PureDesign /></ProtectedRoute>} />
             {/* Pure GPT: em teste, só no servidor local — ver Sidebar.tsx. */}
             {import.meta.env.DEV && (
