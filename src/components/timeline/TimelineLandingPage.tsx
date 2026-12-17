@@ -12,6 +12,7 @@ const LANDING_PAGES: Record<string, () => Promise<{ default: ComponentType }>> =
   '2026-09': () => import('./MonthLanding_2026_09'),
   '2026-10': () => import('./MonthLanding_2026_10'),
   '2026-11': () => import('./MonthLanding_2026_11'),
+  '2026-12': () => import('./MonthLanding_2026_12'),
 };
 
 // Pre-resolved lazy components so they are stable across renders
