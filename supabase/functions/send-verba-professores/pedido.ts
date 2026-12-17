@@ -23,6 +23,8 @@ export interface PedidoDeVerba {
   nome_franqueado: string;
   nome_unidade: string;
   data_inauguracao: string;
+  /** Quando a campanha deve começar ('AAAA-MM-DD', hoje ou futuro). */
+  data_inicio: string;
   valor_verba: number;
   email_unidade: string;
   email_franqueado: string | null;
@@ -44,6 +46,21 @@ function dataValida(v: string): boolean {
   return d.getUTCFullYear() === ano && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
 }
 
+/** Hoje em Brasília ('AAAA-MM-DD'), que é o relógio de quem pede. Brasília é UTC-3 o ano todo. */
+export function hojeEmBrasilia(agora: Date = new Date()): string {
+  return new Date(agora.getTime() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/** Antecedência mínima entre o pedido e o início da campanha, em dias corridos (regra do marketing, 17/12/2026). */
+export const DIAS_MINIMOS_ATE_O_INICIO = 7;
+
+/** Primeiro dia em que a campanha pode começar: hoje em Brasília + 7 dias ('AAAA-MM-DD'). */
+export function inicioMinimoDaCampanha(agora: Date = new Date()): string {
+  const d = new Date(hojeEmBrasilia(agora) + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + DIAS_MINIMOS_ATE_O_INICIO);
+  return d.toISOString().slice(0, 10);
+}
+
 /** Valida o corpo recebido. Mensagens em português, prontas para a tela. */
 export function validarPedido(corpo: unknown): ResultadoDaValidacao {
   const c = (corpo ?? {}) as Record<string, unknown>;
@@ -51,6 +68,7 @@ export function validarPedido(corpo: unknown): ResultadoDaValidacao {
   const nome_franqueado = texto(c.nome_franqueado);
   const nome_unidade = texto(c.nome_unidade);
   const data_inauguracao = texto(c.data_inauguracao);
+  const data_inicio = texto(c.data_inicio);
   const email_unidade = texto(c.email_unidade);
   const email_franqueado = texto(c.email_franqueado) || null;
 
@@ -60,6 +78,14 @@ export function validarPedido(corpo: unknown): ResultadoDaValidacao {
     return { ok: false, erro: 'Nome muito longo.' };
   }
   if (!dataValida(data_inauguracao)) return { ok: false, erro: 'Informe a data de inauguração.' };
+  if (!dataValida(data_inicio)) return { ok: false, erro: 'Informe a data de início da campanha.' };
+  const inicioMinimo = inicioMinimoDaCampanha();
+  if (data_inicio < inicioMinimo) {
+    return {
+      ok: false,
+      erro: `A campanha só pode começar a partir de ${formatarData(inicioMinimo)}, ${DIAS_MINIMOS_ATE_O_INICIO} dias depois de hoje.`,
+    };
+  }
 
   const valor_verba = c.valor_verba;
   if (typeof valor_verba !== 'number' || !Number.isInteger(valor_verba)
@@ -75,7 +101,7 @@ export function validarPedido(corpo: unknown): ResultadoDaValidacao {
 
   return {
     ok: true,
-    pedido: { nome_franqueado, nome_unidade, data_inauguracao, valor_verba, email_unidade, email_franqueado },
+    pedido: { nome_franqueado, nome_unidade, data_inauguracao, data_inicio, valor_verba, email_unidade, email_franqueado },
   };
 }
 
@@ -145,6 +171,8 @@ export function corpoDoWebhook(
     nome_unidade: pedido.nome_unidade,
     data_inauguracao: pedido.data_inauguracao,
     data_inauguracao_fmt: formatarData(pedido.data_inauguracao),
+    data_inicio: pedido.data_inicio,
+    data_inicio_fmt: formatarData(pedido.data_inicio),
     plano: 'verba_professores',
     plano_label: planoLabel,
     valor_verba: pedido.valor_verba,

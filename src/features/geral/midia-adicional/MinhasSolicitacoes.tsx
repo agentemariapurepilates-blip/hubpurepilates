@@ -12,6 +12,7 @@ import {
   PLAN_LABEL,
   STATUS_META,
   formatarData,
+  formatarDataInicio,
   formatarDataHora,
   type MidiaRequest,
 } from './tipos';
@@ -143,6 +144,9 @@ const MinhasSolicitacoes = () => {
                           </p>
                           <p className="text-sm text-primary font-medium mt-1">
                             {PLAN_LABEL[req.plano]}
+                          </p>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Início da campanha: {formatarDataInicio(req.data_inicio)}
                           </p>
                           <p className="text-xs text-muted-foreground mt-1">
                             Contato: {req.email_unidade}

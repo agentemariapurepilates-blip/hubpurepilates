@@ -13,6 +13,8 @@ export interface MidiaRequest {
   nome_franqueado: string;
   nome_unidade: string;
   data_inauguracao: string;
+  /** Início da campanha pedido pela unidade. Nulo nos pedidos anteriores ao campo. */
+  data_inicio: string | null;
   plano: PlanKey;
   email_unidade: string;
   email_franqueado: string | null;
@@ -23,7 +25,7 @@ export interface MidiaRequest {
 
 /** Colunas lidas do banco, na ordem em que aparecem no cartão. */
 export const COLUNAS_DO_PEDIDO =
-  'id, nome_franqueado, nome_unidade, data_inauguracao, plano, email_unidade, email_franqueado, status, motivo_recusa, created_at';
+  'id, nome_franqueado, nome_unidade, data_inauguracao, data_inicio, plano, email_unidade, email_franqueado, status, motivo_recusa, created_at';
 
 export const PLAN_LABEL: Record<PlanKey, string> = {
   '1500_3m': 'Plano A · R$ 1.500,00',
@@ -46,6 +48,17 @@ export const STATUS_META: Record<StatusKey, { label: string; className: string }
 
 export const formatarData = (dataIso: string) =>
   new Date(dataIso + 'T00:00:00').toLocaleDateString('pt-BR');
+
+/** 'AAAA-MM-DD' → 'dd/mm/aaaa'; pedido antigo, sem data, vira 'Não informada'. */
+export const formatarDataInicio = (dataIso: string | null | undefined) =>
+  dataIso ? formatarData(dataIso) : 'Não informada';
+
+/** Mesma regra de data do pedido de Recrutamento: início no mínimo 7 dias corridos depois de hoje (Brasília). */
+export {
+  DIAS_MINIMOS_ATE_O_INICIO,
+  hojeEmBrasilia,
+  inicioMinimoDaCampanha,
+} from '../../../../supabase/functions/send-verba-professores/pedido';
 
 export const formatarDataHora = (timestamp: string) =>
   new Date(timestamp).toLocaleString('pt-BR', {

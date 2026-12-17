@@ -10,7 +10,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import {
+  DIAS_MINIMOS_ATE_O_INICIO,
+  formatarData,
   formatarReais,
+  inicioMinimoDaCampanha,
   lerReais,
   validarPedido,
 } from '../../../../supabase/functions/send-verba-professores/pedido';
@@ -29,6 +32,7 @@ const SolicitarVerbaProfessores = () => {
   const [nomeUnidade, setNomeUnidade] = useState('');
   const [dataInauguracao, setDataInauguracao] = useState('');
   const [valorDigitado, setValorDigitado] = useState('');
+  const [dataInicio, setDataInicio] = useState('');
   const [emailUnidade, setEmailUnidade] = useState('');
   const [emailFranqueado, setEmailFranqueado] = useState('');
   const [aceitouRegras, setAceitouRegras] = useState(false);
@@ -55,6 +59,7 @@ const SolicitarVerbaProfessores = () => {
     setNomeUnidade('');
     setDataInauguracao('');
     setValorDigitado('');
+    setDataInicio('');
     setEmailUnidade('');
     setEmailFranqueado('');
     setAceitouRegras(false);
@@ -66,6 +71,7 @@ const SolicitarVerbaProfessores = () => {
     nome_franqueado: nomeFranqueado,
     nome_unidade: nomeUnidade,
     data_inauguracao: dataInauguracao,
+    data_inicio: dataInicio,
     valor_verba: valorVerba,
     email_unidade: emailUnidade,
     email_franqueado: emailFranqueado,
@@ -245,6 +251,14 @@ const SolicitarVerbaProfessores = () => {
                   placeholder="Ex.: 2.000" required />
                 <p className="text-xs text-muted-foreground">
                   {valorVerba ? formatarReais(valorVerba) : 'Valor em reais, sem centavos.'}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="data-inicio">Data de início da campanha *</Label>
+                <Input id="data-inicio" type="date" value={dataInicio} min={inicioMinimoDaCampanha()}
+                  onChange={(e) => setDataInicio(e.target.value)} required />
+                <p className="text-xs text-muted-foreground">
+                  No mínimo {DIAS_MINIMOS_ATE_O_INICIO} dias depois do pedido: a partir de {formatarData(inicioMinimoDaCampanha())}.
                 </p>
               </div>
             </CardContent>

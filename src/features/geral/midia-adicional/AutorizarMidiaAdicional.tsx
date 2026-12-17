@@ -10,6 +10,7 @@ import { Megaphone, ArrowLeft, ArrowRight, AlertTriangle, Check, Info } from 'lu
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { DIAS_MINIMOS_ATE_O_INICIO, formatarData, inicioMinimoDaCampanha } from './tipos';
 
 type PlanKey = '1500_3m' | '2000_3m' | '2500';
 
@@ -49,6 +50,7 @@ const SolicitarMidiaAdicional = () => {
   const [nomeUnidade, setNomeUnidade] = useState('');
   const [dataInauguracao, setDataInauguracao] = useState('');
   const [plano, setPlano] = useState<PlanKey | ''>('');
+  const [dataInicio, setDataInicio] = useState('');
   const [emailUnidade, setEmailUnidade] = useState('');
   const [emailFranqueado, setEmailFranqueado] = useState('');
   const [aceitouRegras, setAceitouRegras] = useState(false);
@@ -75,16 +77,22 @@ const SolicitarMidiaAdicional = () => {
     setNomeUnidade('');
     setDataInauguracao('');
     setPlano('');
+    setDataInicio('');
     setEmailUnidade('');
     setEmailFranqueado('');
     setAceitouRegras(false);
   };
+
+  const inicioMinimo = inicioMinimoDaCampanha();
+  const inicioCedoDemais = Boolean(dataInicio) && dataInicio < inicioMinimo;
 
   const camposObrigatoriosPreenchidos =
     nomeFranqueado.trim() &&
     nomeUnidade.trim() &&
     dataInauguracao &&
     plano &&
+    dataInicio &&
+    !inicioCedoDemais &&
     emailUnidade.trim() &&
     aceitouRegras;
 
@@ -100,6 +108,7 @@ const SolicitarMidiaAdicional = () => {
           nome_unidade: nomeUnidade.trim(),
           data_inauguracao: dataInauguracao,
           plano,
+          data_inicio: dataInicio,
           email_unidade: emailUnidade.trim(),
           email_franqueado: emailFranqueado.trim() || null,
         },
@@ -281,6 +290,30 @@ const SolicitarMidiaAdicional = () => {
                   ))}
                 </div>
               </RadioGroup>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base font-heading">Início da campanha</CardTitle>
+              <CardDescription>
+                A campanha começa no mínimo {DIAS_MINIMOS_ATE_O_INICIO} dias depois do pedido. Pode ser mais adiante, por
+                exemplo a campanha de janeiro pedida em dezembro.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <Label htmlFor="data-inicio">Data de início da campanha *</Label>
+                <Input id="data-inicio" type="date" value={dataInicio} min={inicioMinimo}
+                  onChange={(e) => setDataInicio(e.target.value)} required />
+                {inicioCedoDemais ? (
+                  <p role="alert" className="text-xs text-destructive">
+                    Escolha a partir de {formatarData(inicioMinimo)}.
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">A partir de {formatarData(inicioMinimo)}.</p>
+                )}
+              </div>
             </CardContent>
           </Card>
 

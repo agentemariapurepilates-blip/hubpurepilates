@@ -31,6 +31,7 @@ const pedido: MidiaRequest = {
   nome_franqueado: 'Ana Souza',
   nome_unidade: 'Pure Pilates Moema',
   data_inauguracao: '2026-11-05',
+  data_inicio: null,
   plano: '1500_3m',
   email_unidade: 'moema@purepilates.com.br',
   email_franqueado: null,

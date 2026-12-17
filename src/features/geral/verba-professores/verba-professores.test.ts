@@ -5,6 +5,8 @@ import {
   formatarData,
   formatarReais,
   lerReais,
+  hojeEmBrasilia,
+  inicioMinimoDaCampanha,
   validarPedido,
 } from '../../../../supabase/functions/send-verba-professores/pedido';
 
@@ -12,6 +14,7 @@ const valido = {
   nome_franqueado: '  Ana Souza ',
   nome_unidade: 'Pure Pilates Moema',
   data_inauguracao: '2026-11-05',
+  data_inicio: '2099-01-15',
   valor_verba: 3500,
   email_unidade: 'moema@purepilates.com.br',
   email_franqueado: '',
@@ -31,6 +34,11 @@ describe('validarPedido', () => {
     ['sem data de inauguração', { data_inauguracao: '' }],
     ['data malformada', { data_inauguracao: '05/11/2026' }],
     ['data que não existe', { data_inauguracao: '2026-02-30' }],
+    ['sem data de início', { data_inicio: '' }],
+    ['data de início que não existe', { data_inicio: '2099-02-30' }],
+    ['data de início no passado', { data_inicio: '2020-01-01' }],
+    ['data de início hoje', { data_inicio: hojeEmBrasilia() }],
+    ['data de início a 6 dias', { data_inicio: inicioMinimoMenos(1) }],
     ['verba zero', { valor_verba: 0 }],
     ['verba negativa', { valor_verba: -100 }],
     ['verba com centavos', { valor_verba: 1500.5 }],
@@ -101,6 +109,8 @@ describe('corpoDoWebhook', () => {
       nome_unidade: 'Pure Pilates Moema',
       data_inauguracao: '2026-11-05',
       data_inauguracao_fmt: '05/11/2026',
+      data_inicio: '2099-01-15',
+      data_inicio_fmt: '15/01/2099',
       plano: 'verba_professores',
       plano_label: 'R$ 3.500,00 — campanha de recrutamento de novos professores',
       valor_verba: 3500,
@@ -127,5 +137,40 @@ describe('destinatariosDoEmail', () => {
 
   it('lista vazia continua vazia', () => {
     expect(destinatariosDoEmail([])).toEqual([]);
+  });
+});
+
+function inicioMinimoMenos(dias: number): string {
+  const d = new Date(inicioMinimoDaCampanha() + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - dias);
+  return d.toISOString().slice(0, 10);
+}
+
+describe('inicioMinimoDaCampanha', () => {
+  it('é hoje em Brasília mais 7 dias corridos', () => {
+    expect(inicioMinimoDaCampanha(new Date('2026-12-17T15:00:00Z'))).toBe('2026-12-24');
+    expect(inicioMinimoDaCampanha(new Date('2026-12-28T12:00:00Z'))).toBe('2027-01-04');
+    expect(inicioMinimoDaCampanha(new Date('2027-02-25T12:00:00Z'))).toBe('2027-03-04');
+  });
+
+  it('usa o dia de Brasília perto da meia-noite', () => {
+    expect(inicioMinimoDaCampanha(new Date('2026-12-18T02:30:00Z'))).toBe('2026-12-24');
+  });
+
+  it('aceita o primeiro dia possível', () => {
+    expect(validarPedido({ ...valido, data_inicio: inicioMinimoDaCampanha() }).ok).toBe(true);
+  });
+
+  it('explica a partir de quando pode começar', () => {
+    const r = validarPedido({ ...valido, data_inicio: hojeEmBrasilia() });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erro).toContain('7 dias depois de hoje');
+  });
+});
+
+describe('hojeEmBrasilia', () => {
+  it('usa o relógio de Brasília (UTC-3), não o UTC', () => {
+    expect(hojeEmBrasilia(new Date('2026-12-18T02:30:00Z'))).toBe('2026-12-17');
+    expect(hojeEmBrasilia(new Date('2026-12-17T03:00:00Z'))).toBe('2026-12-17');
   });
 });

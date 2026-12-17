@@ -24,6 +24,7 @@ function preencher(troca: Partial<Record<'valor' | 'email', string>> = {}) {
   digitar(/nome do franqueado/i, 'Ana Souza');
   digitar(/nome da unidade/i, 'Pure Pilates Moema');
   digitar(/data de inauguração/i, '2026-11-05');
+  digitar(/data de início da campanha/i, '2099-01-15');
   digitar(/valor da verba/i, troca.valor ?? '9.000,00');
   digitar(/e-mail da unidade/i, troca.email ?? 'moema@purepilates.com.br');
 }

@@ -23,6 +23,7 @@ interface PedidoVerba {
   nome_franqueado: string;
   nome_unidade: string;
   data_inauguracao: string;
+  data_inicio: string | null;
   valor_verba: number;
   email_unidade: string;
   email_franqueado: string | null;
@@ -58,7 +59,7 @@ export function PedidosVerbaProfessores({ modo }: Props) {
     try {
       let consulta = supabase
         .from('verba_professores_requests' as never)
-        .select('id, nome_franqueado, nome_unidade, data_inauguracao, valor_verba, email_unidade, email_franqueado, status, created_at')
+        .select('id, nome_franqueado, nome_unidade, data_inauguracao, data_inicio, valor_verba, email_unidade, email_franqueado, status, created_at')
         .order('created_at', { ascending: false });
       if (modo === 'meus') consulta = consulta.eq('user_id', user!.id);
 
@@ -150,6 +151,9 @@ export function PedidosVerbaProfessores({ modo }: Props) {
                       </p>
                       <p className="text-sm text-primary font-medium mt-1">
                         {formatarReais(p.valor_verba)}
+                      </p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Início da campanha: {p.data_inicio ? formatarData(p.data_inicio) : 'Não informada'}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
                         Contato: {p.email_unidade}
